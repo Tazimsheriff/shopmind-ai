@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+*.whl
+htmlcov/
+.coverage
+.pytest_cache/
+.mypy_cache/
+
+# Environment & secrets — NEVER commit these
+backend/.env
+.env
+*.env
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# IDE / OS
+.vscode/
+.idea/
+*.DS_Store
+Thumbs.db
+
+# Zip (keep the source clean)
+shopmind-ai.zip
+
+# Redundant extracted folder (files are at root)
+shopmind/
+{backend/
+{backend

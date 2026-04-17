@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ShopMind AI — Smart Shopping Assistant</title>
+<meta name="description" content="AI-powered retail shopping assistant with personalised recommendations" />
+
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+<!-- Google Analytics 4 — replace G-XXXXXXXXXX with your Measurement ID -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-XXXXXXXXXX');
+</script>
+
+<style>
+/* ── Reset & Variables ─────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:          #f7f8fc;
+  --surface:     #ffffff;
+  --sidebar-bg:  #0f1117;
+  --sidebar-txt: #e8eaf0;
+  --primary:     #4f6ef7;
+  --primary-dk:  #3a56d4;
+  --accent:      #ff6b35;
+  --success:     #22c55e;
+  --warning:     #f59e0b;
+  --danger:      #ef4444;
+  --text:        #1a1d2e;
+  --text-muted:  #6b7280;
+  --border:      #e5e7eb;
+  --radius:      12px;
+  --radius-sm:   8px;
+  --shadow:      0 2px 12px rgba(0,0,0,.08);
+  --shadow-lg:   0 8px 32px rgba(0,0,0,.12);
+  --font:        'Plus Jakarta Sans', sans-serif;
+  --transition:  .2s ease;
+}
+
+html, body { height: 100%; font-family: var(--font); background: var(--bg); color: var(--text); }
+
+/* ── Layout ────────────────────────────────────────────────────────────── */
+.app {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  grid-template-rows: 60px 1fr;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ── Header ────────────────────────────────────────────────────────────── */
+header {
+  grid-column: 1/-1;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  box-shadow: var(--shadow);
+  z-index: 10;
+}
+
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15rem; }
+.logo-icon {
+  width: 34px; height: 34px; border-radius: 9px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  display: grid; place-items: center; font-size: 1rem;
+}
+.segment-badge {
+  padding: 4px 12px; border-radius: 20px; font-size: .75rem;
+  font-weight: 600; background: #eef2ff; color: var(--primary);
+  border: 1px solid #c7d2fe;
+}
+.cart-btn {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--primary); color: #fff; border: none;
+  padding: 8px 16px; border-radius: var(--radius-sm);
+  font-family: var(--font); font-size: .875rem; font-weight: 600;
+  cursor: pointer; transition: var(--transition); position: relative;
+}
+.cart-btn:hover { background: var(--primary-dk); }
+.cart-count {
+  position: absolute; top: -6px; right: -6px;
+  background: var(--accent); color: #fff; border-radius: 10px;
+  font-size: .65rem; font-weight: 700; padding: 1px 5px; min-width: 18px;
+  text-align: center; display: none;
+}
+
+/* ── Sidebar / Chat ────────────────────────────────────────────────────── */
+.sidebar {
+  background: var(--sidebar-bg);
+  display: flex; flex-direction: column;
+  border-right: 1px solid #1e2130;
+  overflow: hidden;
+}
+
+.chat-header {
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid #1e2130;
+}
+.chat-header h2 { font-size: .9rem; font-weight: 600; color: var(--sidebar-txt); }
+.chat-header p  { font-size: .75rem; color: #6b7280; margin-top: 3px; }
+
+.messages {
+  flex: 1; overflow-y: auto; padding: 16px; display: flex;
+  flex-direction: column; gap: 10px;
+  scrollbar-width: thin; scrollbar-color: #2a2d3a transparent;
+}
+.messages::-webkit-scrollbar       { width: 4px; }
+.messages::-webkit-scrollbar-track { background: transparent; }
+.messages::-webkit-scrollbar-thumb { background: #2a2d3a; border-radius: 4px; }
+
+.msg {
+  max-width: 88%; padding: 10px 14px; border-radius: 14px;
+  font-size: .85rem; line-height: 1.5; animation: fadeUp .2s ease;
+}
+.msg.bot  { background: #1e2130; color: var(--sidebar-txt); align-self: flex-start; border-radius: 4px 14px 14px 14px; }
+.msg.user { background: var(--primary); color: #fff; align-self: flex-end; border-radius: 14px 4px 14px 14px; }
+
+.typing { display: flex; align-items: center; gap: 4px; padding: 12px 14px; }
+.typing span { width: 7px; height: 7px; background: #4b5563; border-radius: 50%; animation: bounce .8s infinite; }
+.typing span:nth-child(2) { animation-delay: .15s; }
+.typing span:nth-child(3) { animation-delay: .3s; }
+
+.chat-input-wrap {
+  padding: 12px 16px;
+  border-top: 1px solid #1e2130;
+  display: flex; gap: 8px;
+}
+.chat-input {
+  flex: 1; background: #1e2130; border: 1px solid #2a2d3a;
+  color: var(--sidebar-txt); border-radius: var(--radius-sm);
+  padding: 10px 14px; font-family: var(--font); font-size: .85rem;
+  outline: none; transition: var(--transition); resize: none; height: 44px;
+}
+.chat-input:focus  { border-color: var(--primary); }
+.chat-input::placeholder { color: #4b5563; }
+.send-btn {
+  background: var(--primary); border: none; color: #fff;
+  width: 44px; height: 44px; border-radius: var(--radius-sm);
+  cursor: pointer; display: grid; place-items: center;
+  font-size: 1rem; transition: var(--transition); flex-shrink: 0;
+}
+.send-btn:hover   { background: var(--primary-dk); }
+.send-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* Quick prompts */
+.quick-prompts { padding: 0 16px 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.qp {
+  background: #1e2130; border: 1px solid #2a2d3a; color: #9ca3af;
+  border-radius: 20px; padding: 4px 10px; font-size: .72rem;
+  cursor: pointer; transition: var(--transition); font-family: var(--font);
+}
+.qp:hover { border-color: var(--primary); color: var(--primary); }
+
+/* ── Main Panel ────────────────────────────────────────────────────────── */
+.main {
+  display: flex; flex-direction: column; overflow: hidden;
+}
+
+.main-toolbar {
+  padding: 14px 24px; background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.search-box {
+  flex: 1; min-width: 180px; padding: 9px 14px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-family: var(--font); font-size: .875rem; outline: none;
+  transition: var(--transition);
+}
+.search-box:focus { border-color: var(--primary); }
+
+.filter-btn {
+  padding: 8px 14px; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); background: var(--surface);
+  font-family: var(--font); font-size: .8rem; cursor: pointer;
+  transition: var(--transition); color: var(--text-muted);
+}
+.filter-btn.active, .filter-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+.product-area {
+  flex: 1; overflow-y: auto; padding: 20px 24px;
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+}
+
+.section-label {
+  font-size: .8rem; font-weight: 600; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: .06em;
+  margin-bottom: 12px; margin-top: 4px;
+}
+
+/* ── Product Grid ──────────────────────────────────────────────────────── */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.product-card {
+  background: var(--surface); border-radius: var(--radius);
+  border: 1px solid var(--border); overflow: hidden;
+  transition: var(--transition); cursor: pointer;
+  box-shadow: var(--shadow);
+}
+.product-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: #c7d2fe; }
+
+.card-img {
+  height: 130px; background: linear-gradient(135deg, #f0f4ff 0%, #e8f5e9 100%);
+  display: grid; place-items: center; font-size: 2.4rem; position: relative;
+}
+.card-badge {
+  position: absolute; top: 8px; left: 8px;
+  background: var(--accent); color: #fff;
+  font-size: .65rem; font-weight: 700; padding: 2px 7px;
+  border-radius: 10px;
+}
+.card-body { padding: 12px; }
+.card-name { font-size: .82rem; font-weight: 600; color: var(--text); margin-bottom: 4px; line-height: 1.3; }
+.card-cat  { font-size: .7rem; color: var(--text-muted); text-transform: capitalize; margin-bottom: 8px; }
+.card-price-row { display: flex; align-items: baseline; gap: 6px; margin-bottom: 8px; }
+.card-price     { font-size: 1rem; font-weight: 700; color: var(--primary); }
+.card-original  { font-size: .75rem; color: var(--text-muted); text-decoration: line-through; }
+.card-discount  { font-size: .7rem; font-weight: 600; color: var(--success); }
+.card-meta      { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.card-rating    { font-size: .72rem; color: var(--warning); font-weight: 600; }
+.card-stock     { font-size: .68rem; color: var(--text-muted); }
+.card-stock.low { color: var(--danger); font-weight: 600; }
+.add-btn {
+  width: 100%; background: var(--primary); color: #fff; border: none;
+  padding: 8px; border-radius: var(--radius-sm); font-family: var(--font);
+  font-size: .8rem; font-weight: 600; cursor: pointer; transition: var(--transition);
+}
+.add-btn:hover  { background: var(--primary-dk); }
+.add-btn.added  { background: var(--success); }
+.card-reason {
+  font-size: .72rem; color: var(--primary); background: #eef2ff;
+  padding: 5px 8px; border-radius: 6px; margin-bottom: 8px;
+  border-left: 3px solid var(--primary); line-height: 1.4;
+}
+
+/* ── Cart Drawer ───────────────────────────────────────────────────────── */
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 90; display: none; }
+.overlay.open { display: block; }
+
+.cart-drawer {
+  position: fixed; right: 0; top: 0; bottom: 0; width: 360px;
+  background: var(--surface); z-index: 100; transform: translateX(100%);
+  transition: transform .3s ease; box-shadow: -8px 0 40px rgba(0,0,0,.15);
+  display: flex; flex-direction: column;
+}
+.cart-drawer.open { transform: translateX(0); }
+
+.drawer-header {
+  padding: 20px 20px 16px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.drawer-header h3 { font-size: 1rem; font-weight: 700; }
+.close-btn {
+  background: none; border: 1px solid var(--border); width: 30px; height: 30px;
+  border-radius: 6px; cursor: pointer; font-size: .9rem; transition: var(--transition);
+}
+.close-btn:hover { background: var(--bg); }
+
+.cart-items  { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.cart-empty  { text-align: center; color: var(--text-muted); padding: 40px 20px; font-size: .9rem; }
+
+.cart-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+}
+.ci-img  { font-size: 1.6rem; width: 44px; text-align: center; }
+.ci-info { flex: 1; }
+.ci-name { font-size: .82rem; font-weight: 600; margin-bottom: 2px; }
+.ci-price{ font-size: .8rem; color: var(--primary); font-weight: 600; }
+.ci-remove { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 1rem; padding: 4px; }
+
+.cart-footer {
+  padding: 16px 20px; border-top: 1px solid var(--border);
+}
+.cart-total   { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 12px; }
+.checkout-btn {
+  width: 100%; background: var(--accent); color: #fff; border: none;
+  padding: 12px; border-radius: var(--radius-sm); font-family: var(--font);
+  font-size: .9rem; font-weight: 700; cursor: pointer; transition: var(--transition);
+}
+.checkout-btn:hover { background: #e85a25; }
+
+/* ── Toast ─────────────────────────────────────────────────────────────── */
+.toast {
+  position: fixed; bottom: 20px; right: 20px;
+  background: #1a1d2e; color: #fff;
+  padding: 10px 18px; border-radius: var(--radius-sm);
+  font-size: .82rem; font-weight: 500; box-shadow: var(--shadow-lg);
+  transform: translateY(60px); opacity: 0; transition: .3s ease;
+  z-index: 200;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* ── Animations ────────────────────────────────────────────────────────── */
+@keyframes fadeUp  { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes bounce  { 0%,80%,100% { transform: scale(0); } 40% { transform: scale(1); } }
+
+/* ── Responsive ────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: 60px 1fr; }
+  .sidebar { display: none; }
+  .sidebar.mobile-open { display: flex; position: fixed; inset: 60px 0 0 0; z-index: 80; }
+  .cart-drawer { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon" aria-hidden="true">🛍️</div>
+      ShopMind AI
+    </div>
+    <span class="segment-badge" id="segmentBadge" role="status" aria-live="polite">New Customer</span>
+    <button class="cart-btn" onclick="toggleCart()" aria-label="Open cart">
+      🛒 Cart
+      <span class="cart-count" id="cartCount" aria-label="items in cart">0</span>
+    </button>
+  </header>
+
+  <!-- Sidebar: Chat -->
+  <aside class="sidebar" role="complementary" aria-label="ShopMind AI chat assistant">
+    <div class="chat-header">
+      <h2>💬 ShopMind Assistant</h2>
+      <p>Ask me anything — I'll find the perfect product</p>
+    </div>
+
+    <div class="messages" id="messages" role="log" aria-live="polite" aria-label="Chat messages">
+      <div class="msg bot">
+        Hey! 👋 I'm ShopMind, your personal shopping assistant.<br><br>
+        Tell me what you're looking for — a gift, gadget, or just browsing — and I'll find the perfect match for you!
+      </div>
+    </div>
+
+    <div class="quick-prompts" role="group" aria-label="Quick prompt suggestions">
+      <button class="qp" onclick="sendQuick('Gift for dad under ₹2000')">🎁 Gift for dad</button>
+      <button class="qp" onclick="sendQuick('Best fitness gear')">💪 Fitness gear</button>
+      <button class="qp" onclick="sendQuick('Work from home essentials')">💻 WFH setup</button>
+      <button class="qp" onclick="sendQuick('Skincare products for daily use')">✨ Skincare</button>
+    </div>
+
+    <div class="chat-input-wrap">
+      <textarea
+        class="chat-input"
+        id="chatInput"
+        placeholder="Ask me about any product…"
+        aria-label="Chat message input"
+        rows="1"
+      ></textarea>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()" aria-label="Send message">➤</button>
+    </div>
+  </aside>
+
+  <!-- Main: Products -->
+  <main class="main" role="main">
+    <div class="main-toolbar" role="search" aria-label="Product search and filter">
+      <input
+        type="search"
+        class="search-box"
+        id="searchBox"
+        placeholder="🔍  Search products…"
+        aria-label="Search products"
+        oninput="filterProducts()"
+      />
+      <button class="filter-btn active" onclick="filterCat('all', this)" aria-pressed="true">All</button>
+      <button class="filter-btn" onclick="filterCat('electronics', this)" aria-pressed="false">Electronics</button>
+      <button class="filter-btn" onclick="filterCat('fitness', this)" aria-pressed="false">Fitness</button>
+      <button class="filter-btn" onclick="filterCat('skincare', this)" aria-pressed="false">Skincare</button>
+      <button class="filter-btn" onclick="filterCat('accessories', this)" aria-pressed="false">Accessories</button>
+    </div>
+
+    <div class="product-area" id="productArea">
+      <!-- Populated by JS -->
+      <p class="section-label">Loading products…</p>
+    </div>
+  </main>
+
+</div>
+
+<!-- Cart Drawer -->
+<div class="overlay" id="overlay" onclick="toggleCart()" aria-hidden="true"></div>
+<div class="cart-drawer" id="cartDrawer" role="dialog" aria-label="Shopping cart" aria-modal="true">
+  <div class="drawer-header">
+    <h3>🛒 Your Cart</h3>
+    <button class="close-btn" onclick="toggleCart()" aria-label="Close cart">✕</button>
+  </div>
+  <div class="cart-items" id="cartItems">
+    <p class="cart-empty">Your cart is empty.<br>Start shopping! 🛍️</p>
+  </div>
+  <div class="cart-footer">
+    <div class="cart-total">
+      <span>Total</span>
+      <span id="cartTotal">₹0</span>
+    </div>
+    <button class="checkout-btn" onclick="checkout()" aria-label="Proceed to checkout">
+      Checkout →
+    </button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+// ── Config ────────────────────────────────────────────────────────────────
+// Replace with your Cloud Run URL after deployment
+const API = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ? 'http://localhost:8080'
+  : 'https://shopmind-api-XXXXXXXXXXXX-uc.a.run.app';  // ← updated by deploy script
+
+// ── State ─────────────────────────────────────────────────────────────────
+let allProducts    = [];
+let filteredProducts = [];
+let cart           = JSON.parse(localStorage.getItem('sm_cart') || '[]');
+let chatHistory    = [];
+let activeCategory = 'all';
+let aiProducts     = [];   // products recommended by AI
+
+// ── Init ──────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  loadCatalog();
+  renderCart();
+  detectSegment();
+
+  // Enter key to send
+  document.getElementById('chatInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+});
+
+// ── Catalog ───────────────────────────────────────────────────────────────
+async function loadCatalog() {
+  try {
+    const res  = await fetch(`${API}/api/catalog`);
+    const data = await res.json();
+    allProducts = data.products || [];
+  } catch {
+    // Fallback: render empty with message
+    allProducts = [];
+    showToast('⚠️ Could not reach API — check your Cloud Run URL');
+  }
+  filteredProducts = [...allProducts];
+  renderProducts(filteredProducts);
+}
+
+// ── Product Rendering ─────────────────────────────────────────────────────
+const EMOJI_MAP = {
+  electronics: '🖥️', accessories: '👜', fitness: '🏋️', footwear: '👟',
+  skincare: '✨', fragrance: '🌸', home: '🏠', nutrition: '🥗',
+  stationery: '📓', default: '📦',
+};
+
+function productEmoji(cat) {
+  return EMOJI_MAP[cat] || EMOJI_MAP.default;
+}
+
+function renderProducts(products, recommended = []) {
+  const area = document.getElementById('productArea');
+
+  if (!products.length && !recommended.length) {
+    area.innerHTML = '<p style="color:var(--text-muted);padding:40px 0;text-align:center">No products found 😕</p>';
+    return;
+  }
+
+  let html = '';
+
+  // AI Recommendations section
+  if (recommended.length) {
+    html += `<p class="section-label">✨ AI Picks For You (${recommended.length})</p>`;
+    html += '<div class="product-grid">';
+    html += recommended.map(p => productCardHTML(p, true)).join('');
+    html += '</div>';
+    if (products.length) html += `<p class="section-label" style="margin-top:8px">All Products (${products.length})</p>`;
+  } else if (products.length) {
+    html += `<p class="section-label">All Products (${products.length})</p>`;
+  }
+
+  if (products.length) {
+    html += '<div class="product-grid">';
+    html += products.map(p => productCardHTML(p, false)).join('');
+    html += '</div>';
+  }
+
+  area.innerHTML = html;
+}
+
+function productCardHTML(p, isRec) {
+  const inCart    = cart.some(c => c.id === p.id);
+  const lowStock  = p.stock < 10;
+  const hasDisc   = p.final_price < p.original_price;
+
+  return `
+  <article class="product-card" onclick="viewProduct('${p.id}')" role="article" aria-label="${p.name}">
+    <div class="card-img" aria-hidden="true">
+      ${productEmoji(p.category)}
+      ${p.badge ? `<span class="card-badge">${p.badge}</span>` : ''}
+    </div>
+    <div class="card-body">
+      ${isRec && p.reason ? `<div class="card-reason">🤖 ${escapeHtml(p.reason)}</div>` : ''}
+      <div class="card-name">${escapeHtml(p.name)}</div>
+      <div class="card-cat">${escapeHtml(p.category)}</div>
+      <div class="card-price-row">
+        <span class="card-price">₹${p.final_price.toLocaleString('en-IN')}</span>
+        ${hasDisc ? `<span class="card-original">₹${p.original_price.toLocaleString('en-IN')}</span>
+                     <span class="card-discount">${Math.abs(p.discount_pct)}% off</span>` : ''}
+      </div>
+      <div class="card-meta">
+        <span class="card-rating" aria-label="Rating ${p.rating} out of 5">⭐ ${p.rating}</span>
+        <span class="card-stock ${lowStock ? 'low' : ''}">${lowStock ? '⚠️ Only ' + p.stock + ' left' : p.stock + ' in stock'}</span>
+      </div>
+      <button
+        class="add-btn ${inCart ? 'added' : ''}"
+        onclick="addToCart(event, '${p.id}')"
+        aria-label="${inCart ? 'Added to cart' : 'Add ' + p.name + ' to cart'}"
+      >
+        ${inCart ? '✓ Added' : '+ Add to Cart'}
+      </button>
+    </div>
+  </article>`;
+}
+
+// ── Filtering ─────────────────────────────────────────────────────────────
+function filterCat(cat, btn) {
+  activeCategory = cat;
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    b.classList.remove('active');
+    b.setAttribute('aria-pressed', 'false');
+  });
+  btn.classList.add('active');
+  btn.setAttribute('aria-pressed', 'true');
+  filterProducts();
+  gtag('event', 'filter_category', { category: cat });
+}
+
+function filterProducts() {
+  const q = document.getElementById('searchBox').value.toLowerCase();
+  filteredProducts = allProducts.filter(p => {
+    const matchCat  = activeCategory === 'all' || p.category === activeCategory;
+    const matchText = !q || p.name.toLowerCase().includes(q) || p.tags.some(t => t.includes(q));
+    return matchCat && matchText;
+  });
+  renderProducts(filteredProducts, aiProducts);
+}
+
+function viewProduct(id) {
+  const p = allProducts.find(x => x.id === id);
+  if (!p) return;
+  gtag('event', 'view_item', { item_id: id, item_name: p.name, price: p.final_price });
+  fetchBasketRecs([id]);
+}
+
+async function fetchBasketRecs(cartIds) {
+  try {
+    const res  = await fetch(`${API}/api/recommend`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cart_ids: cartIds }),
+    });
+    const data = await res.json();
+    if (data.recommendations?.length) {
+      aiProducts = data.recommendations;
+      renderProducts(filteredProducts, aiProducts);
+    }
+  } catch { /* silent fail */ }
+}
+
+// ── Cart ──────────────────────────────────────────────────────────────────
+function addToCart(event, id) {
+  event.stopPropagation();
+  const product = allProducts.find(p => p.id === id);
+  if (!product) return;
+
+  const exists = cart.find(c => c.id === id);
+  if (exists) {
+    exists.qty = (exists.qty || 1) + 1;
+  } else {
+    cart.push({ ...product, qty: 1 });
+  }
+
+  localStorage.setItem('sm_cart', JSON.stringify(cart));
+  renderCart();
+  filterProducts();
+  showToast(`✅ ${product.name} added to cart`);
+
+  gtag('event', 'add_to_cart', { item_id: id, item_name: product.name, price: product.final_price });
+
+  // Ask AI for basket recommendations
+  fetchBasketRecs(cart.map(c => c.id));
+}
+
+function removeFromCart(id) {
+  cart = cart.filter(c => c.id !== id);
+  localStorage.setItem('sm_cart', JSON.stringify(cart));
+  renderCart();
+  filterProducts();
+}
+
+function renderCart() {
+  const container = document.getElementById('cartItems');
+  const countEl   = document.getElementById('cartCount');
+  const totalEl   = document.getElementById('cartTotal');
+
+  const totalQty = cart.reduce((s, c) => s + (c.qty || 1), 0);
+  const totalAmt = cart.reduce((s, c) => s + c.final_price * (c.qty || 1), 0);
+
+  countEl.textContent = totalQty;
+  countEl.style.display = totalQty > 0 ? 'block' : 'none';
+  totalEl.textContent = '₹' + totalAmt.toLocaleString('en-IN');
+
+  if (!cart.length) {
+    container.innerHTML = '<p class="cart-empty">Your cart is empty.<br>Start shopping! 🛍️</p>';
+    return;
+  }
+
+  container.innerHTML = cart.map(item => `
+    <div class="cart-item" role="listitem">
+      <div class="ci-img" aria-hidden="true">${productEmoji(item.category)}</div>
+      <div class="ci-info">
+        <div class="ci-name">${escapeHtml(item.name)}</div>
+        <div class="ci-price">₹${item.final_price.toLocaleString('en-IN')} × ${item.qty || 1}</div>
+      </div>
+      <button class="ci-remove" onclick="removeFromCart('${item.id}')" aria-label="Remove ${escapeHtml(item.name)} from cart">🗑️</button>
+    </div>
+  `).join('');
+}
+
+function toggleCart() {
+  const drawer  = document.getElementById('cartDrawer');
+  const overlay = document.getElementById('overlay');
+  const open    = drawer.classList.toggle('open');
+  overlay.classList.toggle('open', open);
+  drawer.setAttribute('aria-hidden', !open);
+}
+
+function checkout() {
+  if (!cart.length) { showToast('Your cart is empty!'); return; }
+  const total = cart.reduce((s, c) => s + c.final_price * (c.qty || 1), 0);
+  gtag('event', 'begin_checkout', { value: total, currency: 'INR' });
+  showToast('🎉 Order placed! Thank you for shopping with ShopMind.');
+  cart = [];
+  localStorage.removeItem('sm_cart');
+  renderCart();
+  filterProducts();
+  toggleCart();
+}
+
+// ── Chat ──────────────────────────────────────────────────────────────────
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text  = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  appendMsg(text, 'user');
+  gtag('event', 'chat_message', { message_length: text.length });
+
+  const sendBtn = document.getElementById('sendBtn');
+  sendBtn.disabled = true;
+  const typingEl = showTyping();
+
+  try {
+    const res  = await fetch(`${API}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text, history: chatHistory }),
+    });
+    const data = await res.json();
+
+    typingEl.remove();
+    sendBtn.disabled = false;
+
+    if (data.error) {
+      appendMsg('Sorry, something went wrong. Please try again.', 'bot');
+      return;
+    }
+
+    appendMsg(data.message, 'bot');
+    chatHistory.push({ role: 'user', content: text });
+    chatHistory.push({ role: 'assistant', content: data.message });
+
+    // Show AI-recommended products
+    if (data.products?.length) {
+      aiProducts = data.products;
+      renderProducts(filteredProducts, aiProducts);
+      showToast(`🤖 ShopMind found ${data.products.length} products for you`);
+    }
+
+    // Handle AI actions
+    if (data.action === 'ADD_TO_CART' && data.products?.[0]) {
+      addToCart({ stopPropagation: () => {} }, data.products[0].id);
+    }
+
+  } catch {
+    typingEl.remove();
+    sendBtn.disabled = false;
+    appendMsg('I\'m having trouble connecting right now. Try again shortly!', 'bot');
+  }
+}
+
+function sendQuick(text) {
+  document.getElementById('chatInput').value = text;
+  sendMessage();
+}
+
+function appendMsg(text, role) {
+  const el  = document.createElement('div');
+  el.className = `msg ${role}`;
+  el.textContent = text;
+  const container = document.getElementById('messages');
+  container.appendChild(el);
+  container.scrollTop = container.scrollHeight;
+}
+
+function showTyping() {
+  const el = document.createElement('div');
+  el.className = 'msg bot typing';
+  el.innerHTML = '<span></span><span></span><span></span>';
+  document.getElementById('messages').appendChild(el);
+  document.getElementById('messages').scrollTop = 9999;
+  return el;
+}
+
+// ── RFM Segment Detection ─────────────────────────────────────────────────
+async function detectSegment() {
+  // Demo: generate mock order history for illustration
+  // In production: pass real orders from your auth/order system
+  const mockOrders = [
+    { date: new Date(Date.now() - 5  * 86400000).toISOString().split('T')[0], total: 2500 },
+    { date: new Date(Date.now() - 20 * 86400000).toISOString().split('T')[0], total: 1800 },
+    { date: new Date(Date.now() - 45 * 86400000).toISOString().split('T')[0], total: 3200 },
+  ];
+
+  try {
+    const res  = await fetch(`${API}/api/segment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_id: 'demo_user', orders: mockOrders }),
+    });
+    const data = await res.json();
+
+    document.getElementById('segmentBadge').textContent = `${segmentIcon(data.segment)} ${data.segment}`;
+
+    // Show personalised welcome in chat
+    setTimeout(() => appendMsg(data.message, 'bot'), 800);
+  } catch { /* silent fail — badge stays as New Customer */ }
+}
+
+function segmentIcon(seg) {
+  return { Champion: '🏆', Loyal: '🌟', Potential: '🎯', 'At Risk': '💌', Lost: '🎁', New: '👋' }[seg] || '👋';
+}
+
+// ── Utilities ─────────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+</script>
+
+</body>
+</html>
