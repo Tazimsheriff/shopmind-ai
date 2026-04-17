@@ -14,13 +14,22 @@ ShopMind AI is a full-stack intelligent shopping assistant that combines **Gemin
 
 ## 🧠 Approach & Logic
 
-### Three Core Techniques
+### Premium Retail UX Patterns (Inspired by Leaders)
+
+| Feature | Inspiration | UX Benefit |
+|---|---|---|
+| **Personalized Discovery** | Amazon | Dynamic "Inspired by history" & "Continue shopping" sections. |
+| **Premium Aesthetic** | Apple & Nike | Clean card-based UI, high-contrast typography, and smooth transitions. |
+| **AI Guided Discovery** | Sephora | Interactive "Find My Match" quiz to narrow down choices. |
+| **Frictionless Checkout** | Shopify/Apple | Minimalist slide-out cart with one-click checkout simulation. |
+
+### Core Intelligence Techniques
 
 | Technique | What It Does | Why It Matters |
 |---|---|---|
-| **RFM Segmentation** | Scores users by Recency, Frequency, Monetary value → Champion / Loyal / Potential / At Risk / Lost | Personalises every interaction based on customer lifetime value |
+| **RFM Segmentation** | Scores users by Recency, Frequency, Monetary value | Personalises every interaction based on customer lifetime value |
 | **Market Basket Analysis** | Association rules: "customers who bought X also bought Y" | Cross-sells relevant products, increases average order value |
-| **Dynamic Pricing** | Adjusts prices ±20% based on stock level + demand (view count) | Maximises margins on high-demand items, clears slow movers |
+| **Dynamic Pricing** | Adjusts prices ±20% based on stock level + demand | Maximises margins on high-demand items, clears slow movers |
 
 ### AI Layer (Gemini 1.5 Flash)
 
